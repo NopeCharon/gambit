@@ -178,9 +178,9 @@ def main(
             if isinstance(game, gbt.BayesianActionGraphGame)
             else game.random_strategy_profile
         )
+        gen = np.random.default_rng(seed)
         starts = [
-            draw(denom=rand_denom, gen=np.random.default_rng(seed))
-            for _ in range(n_tries if n_tries is not None else 1)
+            draw(denom=rand_denom, gen=gen) for _ in range(n_tries if n_tries is not None else 1)
         ]
     else:
         starts = [_default_start(game)]

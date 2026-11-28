@@ -17,6 +17,11 @@
 - `Game.players` has been replaced by `Game.get_players()`, which returns a list of the player labels
   rather than a live collection.
 
+### Fixed
+- `gambit-simpdiv -R` seeds the random number generator once, and draws all of the `-n` starting
+  points from it.  Previously each starting point was drawn from a newly seeded generator, so all of
+  them were the same.
+
 
 ## [17.0.0-beta.4] - 2026-11-19
 

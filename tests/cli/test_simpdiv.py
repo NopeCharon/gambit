@@ -55,6 +55,22 @@ def test_n_controls_the_number_of_random_starts(cli_runner, nfg_asymmetric_table
     assert len(result.stdout.strip().splitlines()) == 3
 
 
+def test_seeded_random_starts_are_successive_draws_from_one_generator(
+    cli_runner, nfg_asymmetric_table_text
+):
+    """-R seeds the generator once; the -n starting points are then successive draws
+    from it, and so differ from one another, while the run remains reproducible.
+    """
+    args = ["-q", "-V", "-r", "6", "-n", "3", "-R", "1"]
+    first = cli_runner.invoke(simpdiv.main, args, input=nfg_asymmetric_table_text)
+    second = cli_runner.invoke(simpdiv.main, args, input=nfg_asymmetric_table_text)
+    assert first.exit_code == 0
+    assert first.stdout == second.stdout
+    starts = [line for line in first.stdout.splitlines() if line.startswith("start,")]
+    assert len(starts) == 3
+    assert len(set(starts)) == 3
+
+
 def test_starting_points_file_is_used_exactly(cli_runner, nfg_asymmetric_table_text, tmp_path):
     start_file = tmp_path / "start.csv"
     start_file.write_text("1/2,1/2,1/2,1/2\n")
