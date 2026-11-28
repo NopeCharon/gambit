@@ -657,10 +657,10 @@ def simpdiv_solve(
     if not isinstance(refine, int) or refine < 2:
         raise ValueError("simpdiv_solve(): refine must be an integer no less than 2")
     if leash is not None and (not isinstance(leash, int) or leash <= 0):
-        raise ValueError("simpdiv_solve(): leash must be a non-negative integer")
+        raise ValueError("simpdiv_solve(): leash must be a positive integer")
     if maxregret is None:
         maxregret = libgbt.Rational(1, 10000000)
-    elif maxregret < libgbt.Rational(0):
+    elif maxregret <= libgbt.Rational(0):
         raise ValueError("simpdiv_solve(): maxregret must be positive")
     return libgbt._simpdiv_strategy_solve(
         start, maxregret, refine, leash or 0, nash_callback, event_callback

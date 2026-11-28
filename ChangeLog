@@ -17,6 +17,11 @@
 - `Game.players` has been replaced by `Game.get_players()`, which returns a list of the player labels
   rather than a live collection.
 
+### Fixed
+- `simpdiv_solve` (and so `gambit-simpdiv -m`) now raises `ValueError` for a `maxregret` of zero, as
+  it does for a negative one.  Previously zero was accepted, and the method then never terminated
+  unless it landed exactly on an equilibrium on one of its grids.
+
 
 ## [17.0.0-beta.4] - 2026-11-19
 

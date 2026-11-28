@@ -69,3 +69,9 @@ def test_maxregret_accepts_a_rational_string(cli_runner, nfg_asymmetric_table_te
     result = cli_runner.invoke(simpdiv.main, ["-q", "-m", "1/10"], input=nfg_asymmetric_table_text)
     assert result.exit_code == 0
     assert result.stdout.strip() == "NE,1,0,1,0"
+
+
+def test_maxregret_must_be_positive(cli_runner, nfg_asymmetric_table_text):
+    result = cli_runner.invoke(simpdiv.main, ["-q", "-m", "0"], input=nfg_asymmetric_table_text)
+    assert result.exit_code == 1
+    assert result.stderr == "Error: simpdiv_solve(): maxregret must be positive\n"

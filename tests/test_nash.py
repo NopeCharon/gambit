@@ -3702,6 +3702,24 @@ def test_lcp_solve_error_with_invalid_stop_after():
         gbt.nash.lcp_solve(game, stop_after=float("inf"))
 
 
+def test_simpdiv_solve_error_with_invalid_maxregret():
+    game = games.read_from_file("const_sum_game.nfg")
+    start = game.mixed_strategy_profile(rational=True)
+    with pytest.raises(ValueError, match="must be positive"):
+        gbt.nash.simpdiv_solve(start, maxregret=Q(0))
+    with pytest.raises(ValueError, match="must be positive"):
+        gbt.nash.simpdiv_solve(start, maxregret=Q(-1, 10))
+
+
+def test_simpdiv_solve_error_with_invalid_leash():
+    game = games.read_from_file("const_sum_game.nfg")
+    start = game.mixed_strategy_profile(rational=True)
+    with pytest.raises(ValueError, match="must be a positive integer"):
+        gbt.nash.simpdiv_solve(start, leash=0)
+    with pytest.raises(ValueError, match="must be a positive integer"):
+        gbt.nash.simpdiv_solve(start, leash=-1)
+
+
 def test_logit_solve_branch_error_with_invalid_maxregret():
     game = games.read_from_file("const_sum_game.nfg")
     with pytest.raises(ValueError, match="must be positive"):
