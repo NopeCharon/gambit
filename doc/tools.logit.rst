@@ -58,6 +58,26 @@ See the :ref:`algorithm description <logit>` for full details.
 
       Added support for specifying multiple lambda values.
 
+.. cmdoption:: -L
+
+   Compute the maximum likelihood estimate of the logit equilibrium which
+   best fits observed frequencies of play, read from the specified file.
+   The file contains a comma-separated list of counts of observations,
+   in the same order as the probabilities in the profiles output by the
+   program.  For an extensive game, there is one count for each action,
+   and the estimate is the agent logit equilibrium in behavior strategies;
+   with :option:`-S`, or for a strategic game, there is one count for
+   each strategy.  The program outputs the estimated point, followed by
+   the log-likelihood of the data at that point.  Unless :option:`-e` is
+   specified, the points computed along the branch on the way to the
+   estimate are output first.
+
+   .. versionchanged:: 17.0.0
+
+      For an extensive game, estimation is done in behavior strategies
+      unless :option:`-S` is specified.  Previously this option had no
+      effect for an extensive game unless :option:`-S` was specified.
+
 .. cmdoption:: -S
 
    By default, the program uses behavior strategies for extensive

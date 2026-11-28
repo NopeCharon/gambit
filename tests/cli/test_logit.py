@@ -2,6 +2,8 @@
 
 import pathlib
 
+import pytest
+
 from pygambit.cli import logit
 
 
@@ -108,6 +110,48 @@ def test_maximum_likelihood_estimate_requires_readable_frequency_file(
     )
     assert result.exit_code == 1
     assert result.stderr == f"Error: Error reading strategy frequencies from '{missing}'.\n"
+
+
+def test_maximum_likelihood_estimate_on_tree_game_uses_behavior_strategies_unless_strategic(
+    cli_runner, efg_asymmetric_tree_text, tmp_path
+):
+    action_counts = tmp_path / "actions.csv"
+    action_counts.write_text("10,5,6,2,2,3,2\n")
+    strategy_counts = tmp_path / "strategies.csv"
+    strategy_counts.write_text("10,5,2,2,1,1,1,1\n")
+    behavior_result = cli_runner.invoke(
+        logit.main, ["-q", "-e", "-L", str(action_counts)], input=efg_asymmetric_tree_text
+    )
+    strategic_result = cli_runner.invoke(
+        logit.main,
+        ["-q", "-e", "-S", "-L", str(strategy_counts)],
+        input=efg_asymmetric_tree_text,
+    )
+    assert behavior_result.exit_code == 0
+    assert strategic_result.exit_code == 0
+    # lambda + 7 action probabilities + a trailing (non-positive) log-likelihood
+    behavior_fields = [float(f) for f in behavior_result.stdout.strip().split(",")]
+    assert len(behavior_fields) == 9
+    assert behavior_fields[-1] <= 0.0
+    # The probabilities of the actions at each information set sum to one.
+    for infoset in (behavior_fields[1:3], behavior_fields[3:6], behavior_fields[6:8]):
+        assert sum(infoset) == pytest.approx(1.0)
+    # lambda + 8 strategy probabilities + a trailing (non-positive) log-likelihood
+    strategic_fields = [float(f) for f in strategic_result.stdout.strip().split(",")]
+    assert len(strategic_fields) == 10
+    assert strategic_fields[-1] <= 0.0
+
+
+def test_maximum_likelihood_estimate_on_tree_game_requires_readable_frequency_file(
+    cli_runner, efg_asymmetric_tree_text, tmp_path
+):
+    too_short = tmp_path / "too_short.csv"
+    too_short.write_text("10,5,6\n")
+    result = cli_runner.invoke(
+        logit.main, ["-q", "-L", str(too_short)], input=efg_asymmetric_tree_text
+    )
+    assert result.exit_code == 1
+    assert result.stderr == f"Error: Error reading action frequencies from '{too_short}'.\n"
 
 
 def test_bifurcation_and_perturbation_are_reported_inline(cli_runner, nfg_coordination_text):

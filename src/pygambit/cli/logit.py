@@ -71,21 +71,37 @@ def _render_perturbation_comment(event, decimals: int) -> str:
     return f"# perturbation {state} near lambda={event.qre.lam:.{decimals}f}"
 
 
-def _read_frequencies(path: str, game: gbt.Game) -> gbt.MixedStrategyProfileDouble:
-    """Read observed strategy frequencies for maximum-likelihood estimation: a flat,
-    comma-separated list of counts, one per strategy, in the same order as a profile's
-    CSV row, matching the C++ tool's `ReadProfile`.
+def _read_frequencies(
+    path: str, game: gbt.Game, strategic: bool
+) -> gbt.MixedStrategyProfileDouble | gbt.MixedBehaviorProfileDouble:
+    """Read observed frequencies of play for maximum-likelihood estimation: a flat,
+    comma-separated list of counts, in the same order as a profile's CSV row.  On an
+    extensive game, unless `strategic` is set, there is one count per action, and the
+    frequencies are returned as a behavior profile; otherwise there is one count per
+    strategy, matching the C++ tool's `ReadProfile`.
     """
-    count = sum(len(game.get_strategies(player)) for player in game.get_players())
+    frequencies: gbt.MixedStrategyProfileDouble | gbt.MixedBehaviorProfileDouble
+    if strategic or not isinstance(game, gbt.ExtensiveGame):
+        kind = "strategy"
+        frequencies = game.mixed_strategy_profile(rational=False)
+        groups = [(player, game.get_strategies(player)) for player in game.get_players()]
+    else:
+        kind = "action"
+        frequencies = game.mixed_behavior_profile(rational=False)
+        selectors = [
+            gbt.H.path(*history.actions)
+            for player in game.get_players()
+            for history in game.get_infosets(player)
+        ]
+        groups = [(selector, game.get_actions(selector)) for selector in selectors]
+    count = sum(len(labels) for _key, labels in groups)
     try:
         fields = pathlib.Path(path).read_text().split(",")
-        values = [float(fields[i]) for i in range(count)]
+        values = iter([float(fields[i]) for i in range(count)])
     except (OSError, ValueError, IndexError):
-        raise ValueError(f"Error reading strategy frequencies from '{path}'.") from None
-    frequencies = game.mixed_strategy_profile(rational=False)
-    it = iter(values)
-    for player in game.get_players():
-        frequencies[player] = {s: next(it) for s in game.get_strategies(player)}
+        raise ValueError(f"Error reading {kind} frequencies from '{path}'.") from None
+    for key, labels in groups:
+        frequencies[key] = {label: next(values) for label in labels}
     return frequencies
 
 
@@ -142,7 +158,11 @@ def _read_frequencies(path: str, game: gbt.Game) -> gbt.MixedStrategyProfileDoub
     "mle_file",
     type=str,
     default=None,
-    help="compute maximum likelihood estimate; read strategy frequencies from FILE",
+    help=(
+        "compute maximum likelihood estimate; read frequencies from FILE, one count "
+        "per action (for an extensive game) or per strategy (with -S, or for a "
+        "strategic game)"
+    ),
 )
 @click.option(
     "-e",
@@ -214,11 +234,8 @@ def main(
     else:
         event_callback = stream
 
-    # Maximum-likelihood estimation, like the C++ tool, is only defined over the
-    # strategic representation, since the observed frequencies are read as a flat
-    # list of strategy counts.
-    if mle_file is not None and (strategic or not isinstance(game, gbt.ExtensiveGame)):
-        frequencies = _read_frequencies(mle_file, game)
+    if mle_file is not None:
+        frequencies = _read_frequencies(mle_file, game, strategic)
         fit = gbt.qre.logit_estimate(
             frequencies,
             first_step=first_step,

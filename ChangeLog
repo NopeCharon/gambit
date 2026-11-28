@@ -6,6 +6,9 @@
 - Games from the catalog of games can now be browsed and opened in the GUI.
 - `NashComponent` and `NashPolytope`, describing the connected components of the equilibrium set of a
   two-player game, returned by `enummixed_solve(..., components=True)`.
+- `gambit-logit -L` on an extensive game now estimates the agent logit QRE in behavior strategies,
+  reading one count per action.  Previously `-L` was ignored for an extensive game unless `-S` was
+  also given.
 
 ### Changed
 - The catalog of games is developed, versioned and released separately.
